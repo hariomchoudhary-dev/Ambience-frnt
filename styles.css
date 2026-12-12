@@ -1,0 +1,190 @@
+/* Custom styles for Ambiance Prototype */
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Nav Tabs */
+.nav-tab {
+  display: inline-flex;
+  align-items: center;
+  space-x: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.5rem;
+  color: #94a3b8;
+  transition: all 0.15s ease-in-out;
+  white-space: nowrap;
+  gap: 0.375rem;
+}
+
+.nav-tab:hover {
+  color: #f1f5f9;
+  background-color: rgba(30, 41, 59, 0.7);
+}
+
+.nav-tab.active {
+  color: #34d399;
+  background-color: rgba(6, 78, 59, 0.4);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  font-weight: 600;
+}
+
+/* Diagram Buttons */
+.diag-btn {
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.375rem;
+  background-color: #1e293b;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  transition: all 0.15s ease;
+}
+
+.diag-btn:hover {
+  color: #ffffff;
+  border-color: #475569;
+}
+
+.diag-btn.active {
+  background-color: #064e3b;
+  color: #34d399;
+  border-color: #059669;
+  font-weight: 600;
+}
+
+/* Workflow Step Card */
+.workflow-step-card {
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.65rem;
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.workflow-step-card:hover {
+  background-color: rgba(30, 41, 59, 0.9);
+  border-color: #10b981;
+  transform: translateY(-1px);
+}
+
+.step-num {
+  font-size: 0.65rem;
+  font-weight: 700;
+  font-family: monospace;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.35rem;
+}
+
+/* Stat Cards */
+.stat-card {
+  background-color: rgba(15, 23, 42, 0.7);
+  border: 1px solid #1e293b;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+/* Simulation Buttons */
+.sim-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  font-weight: 600;
+  transition: all 0.15s ease;
+}
+
+/* Batch Filter Buttons */
+.batch-filter-btn {
+  padding: 0.25rem 0.65rem;
+  border-radius: 0.375rem;
+  background-color: #1e293b;
+  color: #94a3b8;
+  border: 1px solid #334155;
+  transition: all 0.15s ease;
+}
+
+.batch-filter-btn:hover {
+  color: #ffffff;
+}
+
+.batch-filter-btn.active {
+  background-color: #059669;
+  color: #ffffff;
+  border-color: #10b981;
+  font-weight: 600;
+}
+
+/* Lifecycle status color pills */
+.badge-registered {
+  background-color: rgba(100, 116, 139, 0.2);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+.badge-booked {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.badge-in-transit {
+  background-color: rgba(168, 85, 247, 0.15);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.badge-in-storage {
+  background-color: rgba(14, 165, 233, 0.15);
+  color: #7dd3fc;
+  border: 1px solid rgba(14, 165, 233, 0.4);
+}
+
+.badge-at-risk {
+  background-color: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.5);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.badge-delivered {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+/* Print styling for the GDP Final Audit Report */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+  header, footer, nav, .sim-btn, button, #vendor-batch-select {
+    display: none !important;
+  }
+  #tab-report {
+    display: block !important;
+  }
+  #report-canvas {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .text-white {
+    color: #000000 !important;
+  }
+  .text-slate-300, .text-slate-400, .text-slate-500 {
+    color: #334155 !important;
+  }
+  .bg-slate-900, .bg-slate-950 {
+    background-color: #f8fafc !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}
