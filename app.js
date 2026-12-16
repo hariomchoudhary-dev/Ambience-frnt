@@ -4,13 +4,28 @@
  * Maps directly to PPT System Architecture, DFD, Pipeline, SAP Integration, ERD & Lifecycle.
  */
 
+// Runtime Environment Config (populated from .env via /env.js or standalone env.js)
+const ENV_CONFIG = Object.freeze({
+  API_BASE_URL: ((window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.API_BASE_URL) || "").replace(/\/+$/, ""),
+  API_PREFIX: ((window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.API_PREFIX) || "/api").replace(/\/+$/, ""),
+  APP_ENV: (window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.APP_ENV) || "standalone",
+  QP_ROLE_LABEL: (window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.QP_ROLE_LABEL) || "Certified Qualified Person (QP) / S/4HANA Quality Lead",
+  DEFAULT_BATCH_ID: (window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.DEFAULT_BATCH_ID) || "BAT-IN-VAX01",
+  DEFAULT_COMPANY_ID: (window.__AMBIANCE_ENV__ && window.__AMBIANCE_ENV__.DEFAULT_COMPANY_ID) || "CMP-IN-101"
+});
+
+function apiUrl(endpoint) {
+  const cleanPath = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+  return `${ENV_CONFIG.API_BASE_URL}${ENV_CONFIG.API_PREFIX}${cleanPath}`;
+}
+
 // Application Global State
 const state = {
   isLiveApi: false,
   activeTab: "tab-overview",
-  currentCompany: "CMP-IN-101",
+  currentCompany: ENV_CONFIG.DEFAULT_COMPANY_ID,
   batches: [],
-  selectedBatchId: "BAT-IN-VAX01",
+  selectedBatchId: ENV_CONFIG.DEFAULT_BATCH_ID,
   vendors: [],
   bookings: [],
   alerts: [],
@@ -374,7 +389,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 // Check if running against live Python REST API
 async function checkApiHealth() {
   try {
-    const res = await fetch("/api/status", { cache: "no-store" });
+    const res = await fetch(apiUrl("/status"), { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
       state.isLiveApi = true;
@@ -396,10 +411,10 @@ async function loadInitialData() {
   if (state.isLiveApi) {
     try {
       const [bRes, vRes, aRes, bkRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/vendors"),
-        fetch("/api/alerts"),
-        fetch("/api/bookings")
+        fetch(apiUrl("/products")),
+        fetch(apiUrl("/vendors")),
+        fetch(apiUrl("/alerts")),
+        fetch(apiUrl("/bookings"))
       ]);
       if (bRes.ok) state.batches = await bRes.json();
       if (vRes.ok) state.vendors = await vRes.json();
@@ -941,7 +956,7 @@ async function advanceBatchStatus(batchId) {
   const nextStatus = transitions[batch.status] || "In transit";
   if (state.isLiveApi) {
     try {
-      await fetch(`/api/products/${batchId}/status`, {
+      await fetch(apiUrl(`/products/${batchId}/status`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus })
@@ -1102,7 +1117,7 @@ async function handleBatchRegistration(e) {
 
   if (state.isLiveApi) {
     try {
-      const res = await fetch("/api/products", {
+      const res = await fetch(apiUrl("/products"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1462,7 +1477,7 @@ async function runVendorMatching() {
   // Try live API first if connected
   if (state.isLiveApi) {
     try {
-      const res = await fetch("/api/vendors/match", {
+      const res = await fetch(apiUrl("/vendors/match"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1649,7 +1664,7 @@ async function bookVendorForBatch(batchId, vendorId, distanceKm = 0) {
 
   if (state.isLiveApi) {
     try {
-      await fetch("/api/bookings", {
+      await fetch(apiUrl("/bookings"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ batch_id: batchId, vendor_id: vendorId, distance_km: distanceKm })
@@ -1801,7 +1816,7 @@ async function loadBatchTelemetryData() {
   let readings = [];
   if (state.isLiveApi) {
     try {
-      const res = await fetch(`/api/sensors/readings?batch_id=${batchId}&limit=25`);
+      const res = await fetch(apiUrl(`/sensors/readings?batch_id=${batchId}&limit=25`));
       if (res.ok) readings = await res.json();
     } catch (e) {
       console.warn("Failed reading stream from API, generating local points", e);
@@ -1900,7 +1915,7 @@ async function simulateTelemetryScenario(scenario) {
 
   if (state.isLiveApi) {
     try {
-      const res = await fetch("/api/simulate/reading", {
+      const res = await fetch(apiUrl("/simulate/reading"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ batch_id: batchId, scenario: scenario })
@@ -2032,7 +2047,7 @@ async function executeCorrectiveAction(alertId) {
 
   if (state.isLiveApi) {
     try {
-      const res = await fetch(`/api/alerts/${alertId}/resolve`, { method: "POST" });
+      const res = await fetch(apiUrl(`/alerts/${alertId}/resolve`), { method: "POST" });
       if (res.ok) {
         await loadInitialData();
         await loadBatchTelemetryData();
@@ -2070,7 +2085,7 @@ async function loadSapAuditLogs() {
   let logs = [];
   if (state.isLiveApi) {
     try {
-      const res = await fetch("/api/sap/audit-logs");
+      const res = await fetch(apiUrl("/sap/audit-logs"));
       if (res.ok) logs = await res.json();
     } catch (e) {}
   }
@@ -2109,6 +2124,19 @@ async function generateFinalReport() {
 
   const spec = batch.storage_spec || {};
   const isCompliant = batch.status !== "At risk";
+  let signatureHash = `LOCAL-PREVIEW-${batch.batch_id}-${batch.sap_batch_id || "S4"}`;
+
+  if (state.isLiveApi) {
+    try {
+      const repRes = await fetch(apiUrl(`/reports/batch/${batchId}`));
+      if (repRes.ok) {
+        const repData = await repRes.json();
+        if (repData.sign_off && repData.sign_off.verification_hash) {
+          signatureHash = repData.sign_off.verification_hash;
+        }
+      }
+    } catch (e) {}
+  }
 
   canvas.innerHTML = `
     <!-- Certificate Header -->
@@ -2190,10 +2218,10 @@ async function generateFinalReport() {
     <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
       <div>
         <p class="text-slate-400">Electronic Signature Hash:</p>
-        <p class="font-mono text-[11px] text-emerald-400">QP-SIG-SHA256: 8a71d02c5f1190ebc0944e89104b901a</p>
+        <p class="font-mono text-[11px] text-emerald-400">QP-SIG-HMAC-SHA256: ${signatureHash}</p>
       </div>
       <div class="text-right">
-        <p class="font-bold text-white">Certified Qualified Person (QP) / S/4HANA Quality Lead</p>
+        <p class="font-bold text-white">${ENV_CONFIG.QP_ROLE_LABEL}</p>
         <p class="text-[11px] text-slate-500">Verified compliant under EU Annex 11 & FDA 21 CFR Part 11</p>
       </div>
     </div>
